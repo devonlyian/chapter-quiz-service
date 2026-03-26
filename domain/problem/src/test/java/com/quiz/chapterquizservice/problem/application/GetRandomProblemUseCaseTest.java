@@ -46,7 +46,8 @@ class GetRandomProblemUseCaseTest {
         );
 
         when(problemRepository.existsChapter(1L)).thenReturn(true);
-        when(unsolvedProblemReader.findUnsolvedProblemIds(1L, 100L, null)).thenReturn(List.of(2L));
+        when(unsolvedProblemReader.countUnsolvedProblems(1L, 100L, null)).thenReturn(1L);
+        when(unsolvedProblemReader.findUnsolvedProblemId(1L, 100L, null, 0L)).thenReturn(Optional.of(2L));
         when(problemRepository.findById(2L)).thenReturn(Optional.of(unsolvedProblem));
 
         var result = useCase.getRandomProblem(command);
@@ -60,7 +61,7 @@ class GetRandomProblemUseCaseTest {
         GetRandomProblemCommand command = new GetRandomProblemCommand(1L, 100L, null);
 
         when(problemRepository.existsChapter(1L)).thenReturn(true);
-        when(unsolvedProblemReader.findUnsolvedProblemIds(1L, 100L, null)).thenReturn(List.of());
+        when(unsolvedProblemReader.countUnsolvedProblems(1L, 100L, null)).thenReturn(0L);
 
         assertThrows(ProblemException.class, () -> useCase.getRandomProblem(command));
     }

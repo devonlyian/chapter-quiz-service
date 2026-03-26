@@ -1,8 +1,10 @@
 package com.quiz.chapterquizservice.problem.domain.port;
 
-import java.util.List;
+import java.util.Optional;
 
 public interface UnsolvedProblemReader {
 
-    List<Long> findUnsolvedProblemIds(long chapterId, long userId, Long excludedProblemId);
+    long countUnsolvedProblems(long chapterId, long userId, Long excludedProblemId);
+
+    Optional<Long> findUnsolvedProblemId(long chapterId, long userId, Long excludedProblemId, long offset);
 }

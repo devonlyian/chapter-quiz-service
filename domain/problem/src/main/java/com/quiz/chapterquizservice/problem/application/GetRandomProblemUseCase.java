@@ -39,13 +39,13 @@ public class GetRandomProblemUseCase {
         }
 
         validateSkipProblem(command);
-        List<Long> candidateProblemIds = unsolvedProblemReader.findUnsolvedProblemIds(
+        long candidateCount = unsolvedProblemReader.countUnsolvedProblems(
                 command.chapterId(),
                 command.userId(),
                 command.skipProblemId()
         );
 
-        if (candidateProblemIds.isEmpty()) {
+        if (candidateCount == 0) {
             throw new ProblemException(
                     ProblemErrorCode.NO_AVAILABLE_PROBLEM,
                     command.chapterId(),
@@ -53,7 +53,17 @@ public class GetRandomProblemUseCase {
             );
         }
 
-        long selectedProblemId = candidateProblemIds.get(ThreadLocalRandom.current().nextInt(candidateProblemIds.size()));
+        long selectedProblemId = unsolvedProblemReader.findUnsolvedProblemId(
+                        command.chapterId(),
+                        command.userId(),
+                        command.skipProblemId(),
+                        ThreadLocalRandom.current().nextLong(candidateCount)
+                )
+                .orElseThrow(() -> new ProblemException(
+                        ProblemErrorCode.NO_AVAILABLE_PROBLEM,
+                        command.chapterId(),
+                        command.userId()
+                ));
         ProblemSnapshot problem = problemRepository.findById(selectedProblemId)
                 .orElseThrow(() -> new ProblemException(
                         ProblemErrorCode.PROBLEM_NOT_FOUND,

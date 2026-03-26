@@ -5,7 +5,8 @@ import static com.quiz.chapterquizservice.submission.infrastructure.persistence.
 
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import java.util.List;
+import com.querydsl.core.types.dsl.BooleanExpression;
+import java.util.Optional;
 
 public class QuizSubmissionJpaRepositoryImpl implements QuizSubmissionQuerydslRepository {
 
@@ -16,23 +17,52 @@ public class QuizSubmissionJpaRepositoryImpl implements QuizSubmissionQuerydslRe
     }
 
     @Override
-    public List<Long> findUnsolvedProblemIdsByChapterIdAndUserId(long chapterId, long userId, Long excludedProblemId) {
-        return queryFactory
+    public long countUnsolvedProblemsByChapterIdAndUserId(long chapterId, long userId, Long excludedProblemId) {
+        Long count = queryFactory
+                .select(problemEntity.count())
+                .from(problemEntity)
+                .where(
+                        problemEntity.chapter.id.eq(chapterId),
+                        excludedProblem(excludedProblemId),
+                        unsolvedByUser(userId)
+                )
+                .fetchOne();
+        return count == null ? 0L : count;
+    }
+
+    @Override
+    public Optional<Long> findUnsolvedProblemIdByChapterIdAndUserId(
+            long chapterId,
+            long userId,
+            Long excludedProblemId,
+            long offset
+    ) {
+        return Optional.ofNullable(queryFactory
                 .select(problemEntity.id)
                 .from(problemEntity)
                 .where(
                         problemEntity.chapter.id.eq(chapterId),
-                        excludedProblemId == null ? null : problemEntity.id.ne(excludedProblemId),
-                        JPAExpressions.selectOne()
-                                .from(quizSubmissionEntity)
-                                .where(
-                                        quizSubmissionEntity.problemId.eq(problemEntity.id),
-                                        quizSubmissionEntity.userId.eq(userId)
-                                )
-                                .notExists()
+                        excludedProblem(excludedProblemId),
+                        unsolvedByUser(userId)
                 )
                 .orderBy(problemEntity.id.asc())
-                .fetch();
+                .offset(offset)
+                .limit(1)
+                .fetchOne());
+    }
+
+    private BooleanExpression excludedProblem(Long excludedProblemId) {
+        return excludedProblemId == null ? null : problemEntity.id.ne(excludedProblemId);
+    }
+
+    private BooleanExpression unsolvedByUser(long userId) {
+        return JPAExpressions.selectOne()
+                .from(quizSubmissionEntity)
+                .where(
+                        quizSubmissionEntity.problemId.eq(problemEntity.id),
+                        quizSubmissionEntity.userId.eq(userId)
+                )
+                .notExists();
     }
 
 }

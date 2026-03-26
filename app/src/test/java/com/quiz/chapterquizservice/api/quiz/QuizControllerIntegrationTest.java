@@ -88,7 +88,7 @@ class QuizControllerIntegrationTest {
     }
 
     @Test
-    void returnsBadRequestWhenSkipProblemProvidedWithoutPreviousPresentation() throws Exception {
+    void returnsBadRequestWhenSkipProblemDoesNotMatchCurrentPresentedProblem() throws Exception {
         mockMvc.perform(post("/api/v1/chapters/1/problems/random")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -102,7 +102,7 @@ class QuizControllerIntegrationTest {
     }
 
     @Test
-    void skipOnlyExcludesImmediatelyPreviousProblem() throws Exception {
+    void skipOnlyExcludesTheProblemBeingSkippedOnThatRequest() throws Exception {
         MvcResult firstResponse = mockMvc.perform(post("/api/v1/chapters/1/problems/random")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

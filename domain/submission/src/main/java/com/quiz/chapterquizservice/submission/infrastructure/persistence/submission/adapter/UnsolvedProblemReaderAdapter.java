@@ -2,7 +2,7 @@ package com.quiz.chapterquizservice.submission.infrastructure.persistence.submis
 
 import com.quiz.chapterquizservice.problem.domain.port.UnsolvedProblemReader;
 import com.quiz.chapterquizservice.submission.infrastructure.persistence.submission.repository.QuizSubmissionJpaRepository;
-import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -15,7 +15,12 @@ public class UnsolvedProblemReaderAdapter implements UnsolvedProblemReader {
     }
 
     @Override
-    public List<Long> findUnsolvedProblemIds(long chapterId, long userId, Long excludedProblemId) {
-        return quizSubmissionJpaRepository.findUnsolvedProblemIdsByChapterIdAndUserId(chapterId, userId, excludedProblemId);
+    public long countUnsolvedProblems(long chapterId, long userId, Long excludedProblemId) {
+        return quizSubmissionJpaRepository.countUnsolvedProblemsByChapterIdAndUserId(chapterId, userId, excludedProblemId);
+    }
+
+    @Override
+    public Optional<Long> findUnsolvedProblemId(long chapterId, long userId, Long excludedProblemId, long offset) {
+        return quizSubmissionJpaRepository.findUnsolvedProblemIdByChapterIdAndUserId(chapterId, userId, excludedProblemId, offset);
     }
 }

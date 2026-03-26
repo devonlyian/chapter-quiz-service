@@ -56,7 +56,7 @@ docker compose up --build
 
 - `POST /api/v1/chapters/{chapterId}/problems/random`
   - 요청: `userId`, 선택값 `skipProblemId`
-  - 미풀이 문제 1개를 랜덤 반환합니다. `skipProblemId`를 보내면 서버가 마지막으로 제공한 동일 chapter 문제와 일치하는 경우에만 바로 직전 문제로 인정해 제외합니다.
+  - 미풀이 문제 1개를 랜덤 반환합니다. `skipProblemId`를 보내면 현재 사용자가 방금 보고 있던 같은 chapter의 문제를 건너뛰는 의미로 해석하며, 서버는 직전에 제시한 문제와 일치할 때만 다음 추출 후보에서 제외합니다.
 - `POST /api/v1/problems/{problemId}/submissions`
   - 객관식/주관식 제출을 처리하고 즉시 정답 상태와 해설을 반환합니다.
 - `GET /api/v1/users/{userId}/problems/{problemId}/submission`
@@ -67,6 +67,7 @@ Swagger UI: `http://localhost:8080/swagger-ui.html`
 ## 설계 포인트
 
 - 랜덤 문제 조회는 `domain/problem` 모듈의 `GetRandomProblemUseCase`가 담당하고, 사용자의 기풀이 문제 판별은 `domain/problem`이 정의한 포트를 `domain/submission`이 구현하는 방식으로 연결했습니다. 따라서 문제 모듈은 `quiz_submissions` 테이블 구현에 직접 의존하지 않습니다.
+- 랜덤 문제 후보는 전체 ID를 애플리케이션 메모리로 가져오지 않고, 미풀이 개수 조회 후 랜덤 offset에 해당하는 1건만 DB에서 읽어오도록 구성해 chapter 내 문제 수가 많아져도 조회 비용이 불필요하게 커지지 않도록 했습니다.
 - 제출/채점은 `domain/submission` 모듈의 `SubmitProblemAnswerUseCase`, 이력 상세 조회는 `domain/submission` 모듈의 `GetSubmissionDetailUseCase`로 분리했습니다.
 - 정답률은 제출 시 `problem_statistics` 테이블에 누적해 조회 비용을 줄였습니다.
 - DB 스키마와 샘플 데이터는 Flyway versioned migration으로 관리해 MySQL/H2 테스트 환경 모두에서 같은 초기 상태를 재현합니다.

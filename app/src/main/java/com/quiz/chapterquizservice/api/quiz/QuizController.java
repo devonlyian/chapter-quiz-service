@@ -143,7 +143,7 @@ public class QuizController {
     @PostMapping("/chapters/{chapterId}/problems/random")
     @Operation(
             summary = "미풀이 랜덤 문제 조회",
-            description = "skipProblemId를 보내면 직전에 건너뛴 문제를 제외하고 다음 문제를 조회합니다.",
+            description = "skipProblemId를 보내면 현재 사용자가 방금 보고 있던 같은 chapter 문제를 건너뛰는 것으로 간주하고, 그 문제를 제외한 다음 문제를 조회합니다.",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(
                     required = true,
                     content = @Content(
