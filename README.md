@@ -1,6 +1,6 @@
 # Chapter Quiz Service
 
-단원별 문제 풀이, 문제 제출, 풀이 이력 조회를 제공하는 과제용 Spring Boot 서비스입니다. 요구사항 기능과 우대사항을 함께 반영하기 위해 멀티 모듈 구조, DDD 스타일 계층 분리, 테스트, Swagger, Docker Compose를 포함했습니다.
+단원별 문제 풀이, 문제 제출, 풀이 이력 조회를 제공하는 서비스입니다. 도메인별 멀티 모듈 구조, 각 모듈 내부 계층 분리, 테스트, Swagger, Docker Compose를 포함했습니다.
 
 ## 기술 스택
 
@@ -12,11 +12,18 @@
 
 ## 모듈 구조
 
-- `app`: Spring Boot 진입점, REST API, 예외 처리, Swagger, 실행 설정
-- `application`: 유스케이스와 트랜잭션 경계
-- `domain`: 문제/채점/제출 도메인 모델과 포트
-- `infrastructure`: JPA 엔티티, 리포지토리, 포트 어댑터
-- `common`: 공통 예외
+- `app`: Spring Boot 진입점, Controller, Request/Response DTO, 예외 처리, Swagger, 모듈 조립
+- `common`: 공통 예외, 공통 에러 코드
+- `domain/problem`: chapter 존재 확인, 문제 조회, 미풀이 랜덤 문제 추출, 최근 제시 문제 상태 검증/저장
+- `domain/submission`: 답안 제출, 중복 제출 차단, 채점, 제출 이력 상세 조회
+- `domain/statistics`: 정답률 누적, 30명 기준/반올림 규칙, 정답률 조회
+
+## 모듈 의존
+
+- `app -> domain/problem, domain/submission, domain/statistics, common`
+- `domain/submission -> domain/problem, domain/statistics, common`
+- `domain/problem -> common`
+- `domain/statistics -> common`
 
 ## 실행 방법
 
@@ -55,6 +62,8 @@ Swagger UI: `http://localhost:8080/swagger-ui.html`
 
 ## 설계 포인트
 
+- 랜덤 문제 조회는 `domain/problem` 모듈의 `GetRandomProblemUseCase`가 담당하고, 사용자의 기풀이 문제 판별은 `domain/problem`이 정의한 포트를 `domain/submission`이 구현하는 방식으로 연결했습니다. 따라서 문제 모듈은 `quiz_submissions` 테이블 구현에 직접 의존하지 않습니다.
+- 제출/채점은 `domain/submission` 모듈의 `SubmitProblemAnswerUseCase`, 이력 상세 조회는 `domain/submission` 모듈의 `GetSubmissionDetailUseCase`로 분리했습니다.
 - 정답률은 제출 시 `problem_statistics` 테이블에 누적해 조회 비용을 줄였습니다.
 - 부분 정답은 객관식에서 “정답을 1개 이상 포함했지만 완전 일치하지 않은 경우”로 판정합니다.
 - 동일 사용자/문제 중복 제출은 유니크 제약과 애플리케이션 검사로 차단합니다.
@@ -67,6 +76,27 @@ Swagger UI: `http://localhost:8080/swagger-ui.html`
 ./gradlew test
 ```
 
-- 단위 테스트: `AnswerEvaluatorTest`
-- 단위 테스트: `QuizSubmissionPersistenceAdapterTest`
-- 통합 테스트: `QuizControllerIntegrationTest`
+### 단위 테스트
+
+- `domain/problem`
+  - chapter 존재 확인과 문제 조회/매핑
+  - 최근 제시 문제 상태 저장 및 조회
+  - 랜덤 조회 대상 문제 후보 구성
+- `domain/submission`
+  - `AnswerEvaluator`의 정답/부분 정답/오답 판정
+  - 제출 저장 시 중복 제출 예외 변환
+  - 제출 이력 조회 매핑
+- `domain/statistics`
+  - 정답률 반올림 계산
+  - 30명 미만 풀이 시 `null` 반환
+  - 부분 정답을 오답으로 집계
+
+### 통합 테스트
+
+- 같은 chapter에서 미풀이 문제 1건 랜덤 조회
+- `skipProblemId`는 바로 직전에 제시된 문제에만 유효
+- 모든 문제를 푼 경우 `NO_AVAILABLE_PROBLEM` 반환
+- 중복 제출 시 `DUPLICATE_SUBMISSION` 반환
+- 객관식 부분 정답 판정
+- 정답률 30명 기준 및 반올림 규칙
+- 풀이 이력 상세 조회
