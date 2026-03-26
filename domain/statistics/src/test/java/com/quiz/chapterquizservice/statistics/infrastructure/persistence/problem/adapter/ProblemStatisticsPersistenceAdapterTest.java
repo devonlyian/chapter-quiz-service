@@ -2,6 +2,7 @@ package com.quiz.chapterquizservice.statistics.infrastructure.persistence.proble
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -11,6 +12,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ProblemStatisticsPersistenceAdapterTest {
@@ -44,14 +46,33 @@ class ProblemStatisticsPersistenceAdapterTest {
 
     @Test
     void registerSolvedProblemCountsPartialAnswersAsIncorrect() {
-        ProblemStatisticsEntity entity = new ProblemStatisticsEntity(1L);
-        when(repository.findById(1L)).thenReturn(Optional.of(entity));
+        when(repository.incrementSolvedCounts(1L, 0L)).thenReturn(1);
 
         adapter.registerSolvedProblem(1L, false);
 
+        verify(repository).incrementSolvedCounts(1L, 0L);
+    }
+
+    @Test
+    void registerSolvedProblemCreatesStatisticsWhenItDoesNotExist() {
+        when(repository.incrementSolvedCounts(1L, 1L)).thenReturn(0);
+
+        adapter.registerSolvedProblem(1L, true);
+
         ArgumentCaptor<ProblemStatisticsEntity> captor = ArgumentCaptor.forClass(ProblemStatisticsEntity.class);
-        verify(repository).save(captor.capture());
+        verify(repository).saveAndFlush(captor.capture());
         assertEquals(1L, captor.getValue().getSolvedUserCount());
-        assertEquals(0L, captor.getValue().getCorrectUserCount());
+        assertEquals(1L, captor.getValue().getCorrectUserCount());
+    }
+
+    @Test
+    void registerSolvedProblemRetriesIncrementWhenConcurrentInsertOccurs() {
+        when(repository.incrementSolvedCounts(1L, 1L)).thenReturn(0, 1);
+        when(repository.saveAndFlush(any(ProblemStatisticsEntity.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+        adapter.registerSolvedProblem(1L, true);
+
+        verify(repository, Mockito.times(2)).incrementSolvedCounts(1L, 1L);
     }
 }

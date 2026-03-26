@@ -3,6 +3,7 @@ package com.quiz.chapterquizservice.statistics.infrastructure.persistence.proble
 import com.quiz.chapterquizservice.statistics.domain.port.ProblemStatisticsRepository;
 import com.quiz.chapterquizservice.statistics.infrastructure.persistence.problem.entity.ProblemStatisticsEntity;
 import com.quiz.chapterquizservice.statistics.infrastructure.persistence.problem.repository.ProblemStatisticsJpaRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,9 +25,18 @@ public class ProblemStatisticsPersistenceAdapter implements ProblemStatisticsRep
 
     @Override
     public void registerSolvedProblem(long problemId, boolean correct) {
-        ProblemStatisticsEntity statistics = statisticsJpaRepository.findById(problemId)
-                .orElseGet(() -> new ProblemStatisticsEntity(problemId));
+        long correctIncrement = correct ? 1L : 0L;
+        int updatedRows = statisticsJpaRepository.incrementSolvedCounts(problemId, correctIncrement);
+        if (updatedRows > 0) {
+            return;
+        }
+
+        ProblemStatisticsEntity statistics = new ProblemStatisticsEntity(problemId);
         statistics.registerSolve(correct);
-        statisticsJpaRepository.save(statistics);
+        try {
+            statisticsJpaRepository.saveAndFlush(statistics);
+        } catch (DataIntegrityViolationException exception) {
+            statisticsJpaRepository.incrementSolvedCounts(problemId, correctIncrement);
+        }
     }
 }
