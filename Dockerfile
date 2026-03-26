@@ -8,8 +8,6 @@ COPY settings.gradle settings.gradle
 COPY build.gradle build.gradle
 COPY common common
 COPY domain domain
-COPY application application
-COPY infrastructure infrastructure
 COPY app app
 
 RUN chmod +x gradlew
