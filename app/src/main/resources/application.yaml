@@ -7,16 +7,12 @@ spring:
     password: ${DB_PASSWORD:chapterquiz}
   jpa:
     hibernate:
-      ddl-auto: create
-    defer-datasource-initialization: true
+      ddl-auto: validate
     properties:
       hibernate:
         format_sql: true
         jdbc:
           time_zone: UTC
-  sql:
-    init:
-      mode: always
 
 springdoc:
   swagger-ui:

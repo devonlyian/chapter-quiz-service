@@ -6,6 +6,7 @@
 
 - Java 21
 - Spring Boot 4, Spring MVC, Spring Data JPA
+- Flyway
 - MySQL 8.4
 - H2, JUnit 5, MockMvc
 - springdoc-openapi
@@ -40,6 +41,9 @@
 - USERNAME: `chapterquiz`
 - PASSWORD: `chapterquiz`
 
+스키마와 초기 데이터는 Flyway migration으로 관리합니다.
+애플리케이션 시작 시 `app/src/main/resources/db/migration` 아래 SQL이 순서대로 적용되며, JPA는 `ddl-auto=validate`로 매핑만 검증합니다.
+
 ### Docker Compose
 
 ```bash
@@ -65,6 +69,7 @@ Swagger UI: `http://localhost:8080/swagger-ui.html`
 - 랜덤 문제 조회는 `domain/problem` 모듈의 `GetRandomProblemUseCase`가 담당하고, 사용자의 기풀이 문제 판별은 `domain/problem`이 정의한 포트를 `domain/submission`이 구현하는 방식으로 연결했습니다. 따라서 문제 모듈은 `quiz_submissions` 테이블 구현에 직접 의존하지 않습니다.
 - 제출/채점은 `domain/submission` 모듈의 `SubmitProblemAnswerUseCase`, 이력 상세 조회는 `domain/submission` 모듈의 `GetSubmissionDetailUseCase`로 분리했습니다.
 - 정답률은 제출 시 `problem_statistics` 테이블에 누적해 조회 비용을 줄였습니다.
+- DB 스키마와 샘플 데이터는 Flyway versioned migration으로 관리해 MySQL/H2 테스트 환경 모두에서 같은 초기 상태를 재현합니다.
 - 부분 정답은 객관식에서 “정답을 1개 이상 포함했지만 완전 일치하지 않은 경우”로 판정합니다.
 - 동일 사용자/문제 중복 제출은 유니크 제약과 애플리케이션 검사로 차단합니다.
 - 객관식 제출은 5지선다 규칙에 맞게 `1..5` 범위의 선택지만 허용합니다.
