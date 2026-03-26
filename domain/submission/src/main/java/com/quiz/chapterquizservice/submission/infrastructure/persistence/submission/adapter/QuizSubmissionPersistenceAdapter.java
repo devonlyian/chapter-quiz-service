@@ -6,6 +6,7 @@ import com.quiz.chapterquizservice.submission.domain.model.QuizSubmissionRecord;
 import com.quiz.chapterquizservice.submission.domain.port.QuizSubmissionRepository;
 import com.quiz.chapterquizservice.submission.infrastructure.persistence.submission.entity.QuizSubmissionEntity;
 import com.quiz.chapterquizservice.submission.infrastructure.persistence.submission.repository.QuizSubmissionJpaRepository;
+import java.util.Locale;
 import java.util.Set;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
@@ -43,12 +44,27 @@ public class QuizSubmissionPersistenceAdapter implements QuizSubmissionRepositor
             ));
             return toRecord(saved);
         } catch (DataIntegrityViolationException exception) {
-            throw new SubmissionException(
-                    SubmissionErrorCode.DUPLICATE_SUBMISSION,
-                    record.problemId(),
-                    record.userId()
-            );
+            if (isDuplicateSubmissionViolation(exception)) {
+                throw new SubmissionException(
+                        SubmissionErrorCode.DUPLICATE_SUBMISSION,
+                        record.problemId(),
+                        record.userId()
+                );
+            }
+            throw exception;
         }
+    }
+
+    private boolean isDuplicateSubmissionViolation(DataIntegrityViolationException exception) {
+        Throwable current = exception;
+        while (current != null) {
+            String message = current.getMessage();
+            if (message != null && message.toLowerCase(Locale.ROOT).contains("uk_submission_user_problem")) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     private QuizSubmissionRecord toRecord(QuizSubmissionEntity entity) {

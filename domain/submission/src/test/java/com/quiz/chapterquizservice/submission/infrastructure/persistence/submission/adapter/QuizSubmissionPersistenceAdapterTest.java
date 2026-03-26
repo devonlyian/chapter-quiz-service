@@ -27,7 +27,7 @@ class QuizSubmissionPersistenceAdapterTest {
 
     @Test
     void saveConvertsUniqueConstraintViolationToSubmissionException() {
-        when(repository.save(any())).thenThrow(new DataIntegrityViolationException("duplicate key"));
+        when(repository.save(any())).thenThrow(new DataIntegrityViolationException("duplicate key uk_submission_user_problem"));
 
         QuizSubmissionRecord record = new QuizSubmissionRecord(
                 0L,
@@ -41,6 +41,24 @@ class QuizSubmissionPersistenceAdapterTest {
         );
 
         assertThrows(SubmissionException.class, () -> adapter.save(record));
+    }
+
+    @Test
+    void saveRethrowsNonDuplicateDataIntegrityViolation() {
+        when(repository.save(any())).thenThrow(new DataIntegrityViolationException("value too long for column subjective_answer"));
+
+        QuizSubmissionRecord record = new QuizSubmissionRecord(
+                0L,
+                99L,
+                1L,
+                10L,
+                AnswerStatus.CORRECT,
+                Set.of(),
+                "x".repeat(1001),
+                Instant.now()
+        );
+
+        assertThrows(DataIntegrityViolationException.class, () -> adapter.save(record));
     }
 
     @Test

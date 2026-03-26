@@ -344,9 +344,6 @@ public class QuizController {
                 if (!request.hasObjectiveAnswer()) {
                     throw new IllegalArgumentException("selectedChoiceNumbers is required for objective answers");
                 }
-                if (!request.hasValidObjectiveChoiceNumbers()) {
-                    throw new IllegalArgumentException("selectedChoiceNumbers must be unique values between 1 and 5");
-                }
             }
             case SUBJECTIVE -> {
                 if (!request.hasSubjectiveAnswer()) {
