@@ -4,6 +4,6 @@ import java.util.List;
 
 public interface QuizSubmissionQuerydslRepository {
 
-    List<Long> findSolvedProblemIdsByChapterIdAndUserId(long chapterId, long userId);
+    List<Long> findUnsolvedProblemIdsByChapterIdAndUserId(long chapterId, long userId, Long excludedProblemId);
 
 }

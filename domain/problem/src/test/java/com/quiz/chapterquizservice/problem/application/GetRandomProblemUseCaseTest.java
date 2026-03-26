@@ -12,7 +12,7 @@ import com.quiz.chapterquizservice.problem.domain.model.ProblemSnapshot;
 import com.quiz.chapterquizservice.problem.domain.model.ProblemType;
 import com.quiz.chapterquizservice.problem.domain.port.PresentedProblemRepository;
 import com.quiz.chapterquizservice.problem.domain.port.ProblemRepository;
-import com.quiz.chapterquizservice.problem.domain.port.SolvedProblemReader;
+import com.quiz.chapterquizservice.problem.domain.port.UnsolvedProblemReader;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -23,12 +23,12 @@ class GetRandomProblemUseCaseTest {
 
     private final ProblemRepository problemRepository = Mockito.mock(ProblemRepository.class);
     private final PresentedProblemRepository presentedProblemRepository = Mockito.mock(PresentedProblemRepository.class);
-    private final SolvedProblemReader solvedProblemReader = Mockito.mock(SolvedProblemReader.class);
+    private final UnsolvedProblemReader unsolvedProblemReader = Mockito.mock(UnsolvedProblemReader.class);
 
     private final GetRandomProblemUseCase useCase = new GetRandomProblemUseCase(
             problemRepository,
             presentedProblemRepository,
-            solvedProblemReader
+            unsolvedProblemReader
     );
 
     @Test
@@ -46,8 +46,7 @@ class GetRandomProblemUseCaseTest {
         );
 
         when(problemRepository.existsChapter(1L)).thenReturn(true);
-        when(problemRepository.findProblemIdsByChapter(1L, null)).thenReturn(List.of(1L, 2L));
-        when(solvedProblemReader.findSolvedProblemIds(1L, 100L)).thenReturn(Set.of(1L));
+        when(unsolvedProblemReader.findUnsolvedProblemIds(1L, 100L, null)).thenReturn(List.of(2L));
         when(problemRepository.findById(2L)).thenReturn(Optional.of(unsolvedProblem));
 
         var result = useCase.getRandomProblem(command);
@@ -61,8 +60,7 @@ class GetRandomProblemUseCaseTest {
         GetRandomProblemCommand command = new GetRandomProblemCommand(1L, 100L, null);
 
         when(problemRepository.existsChapter(1L)).thenReturn(true);
-        when(problemRepository.findProblemIdsByChapter(1L, null)).thenReturn(List.of(1L, 2L));
-        when(solvedProblemReader.findSolvedProblemIds(1L, 100L)).thenReturn(Set.of(1L, 2L));
+        when(unsolvedProblemReader.findUnsolvedProblemIds(1L, 100L, null)).thenReturn(List.of());
 
         assertThrows(ProblemException.class, () -> useCase.getRandomProblem(command));
     }

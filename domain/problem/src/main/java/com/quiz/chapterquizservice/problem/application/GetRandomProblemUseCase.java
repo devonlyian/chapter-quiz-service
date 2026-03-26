@@ -8,9 +8,8 @@ import com.quiz.chapterquizservice.problem.domain.exception.ProblemException;
 import com.quiz.chapterquizservice.problem.domain.model.ProblemSnapshot;
 import com.quiz.chapterquizservice.problem.domain.port.PresentedProblemRepository;
 import com.quiz.chapterquizservice.problem.domain.port.ProblemRepository;
-import com.quiz.chapterquizservice.problem.domain.port.SolvedProblemReader;
+import com.quiz.chapterquizservice.problem.domain.port.UnsolvedProblemReader;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,16 +20,16 @@ public class GetRandomProblemUseCase {
 
     private final ProblemRepository problemRepository;
     private final PresentedProblemRepository presentedProblemRepository;
-    private final SolvedProblemReader solvedProblemReader;
+    private final UnsolvedProblemReader unsolvedProblemReader;
 
     public GetRandomProblemUseCase(
             ProblemRepository problemRepository,
             PresentedProblemRepository presentedProblemRepository,
-            SolvedProblemReader solvedProblemReader
+            UnsolvedProblemReader unsolvedProblemReader
     ) {
         this.problemRepository = problemRepository;
         this.presentedProblemRepository = presentedProblemRepository;
-        this.solvedProblemReader = solvedProblemReader;
+        this.unsolvedProblemReader = unsolvedProblemReader;
     }
 
     @Transactional
@@ -40,12 +39,11 @@ public class GetRandomProblemUseCase {
         }
 
         validateSkipProblem(command);
-        Set<Long> solvedProblemIds = solvedProblemReader.findSolvedProblemIds(command.chapterId(), command.userId());
-
-        List<Long> candidateProblemIds = problemRepository.findProblemIdsByChapter(command.chapterId(), command.skipProblemId())
-                .stream()
-                .filter(problemId -> !solvedProblemIds.contains(problemId))
-                .toList();
+        List<Long> candidateProblemIds = unsolvedProblemReader.findUnsolvedProblemIds(
+                command.chapterId(),
+                command.userId(),
+                command.skipProblemId()
+        );
 
         if (candidateProblemIds.isEmpty()) {
             throw new ProblemException(
