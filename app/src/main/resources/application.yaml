@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: chapter-quiz-service
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/chapter_quiz?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Seoul}
+    username: ${DB_USERNAME:chapterquiz}
+    password: ${DB_PASSWORD:chapterquiz}
+  jpa:
+    hibernate:
+      ddl-auto: create
+    defer-datasource-initialization: true
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+  sql:
+    init:
+      mode: always
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

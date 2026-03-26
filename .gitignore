@@ -1,5 +1,6 @@
 HELP.md
 Chapter Quiz Service.md
+AGENTS.md
 .gradle
 build/
 !gradle/wrapper/gradle-wrapper.jar
