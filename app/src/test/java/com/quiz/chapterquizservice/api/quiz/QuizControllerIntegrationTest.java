@@ -294,6 +294,22 @@ class QuizControllerIntegrationTest {
     }
 
     @Test
+    void subjectiveAnswerMustRespectMaximumLength() throws Exception {
+        mockMvc.perform(post("/api/v1/problems/3/submissions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "userId": 4304,
+                                  "answerType": "SUBJECTIVE",
+                                  "subjectiveAnswer": "%s"
+                                }
+                                """.formatted("x".repeat(1001))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
+                .andExpect(jsonPath("$.message").value("subjectiveAnswer must be at most 1000 characters"));
+    }
+
+    @Test
     void problemNotFoundReturnsNotFoundWhenSubmitting() throws Exception {
         mockMvc.perform(post("/api/v1/problems/999/submissions")
                         .contentType(MediaType.APPLICATION_JSON)

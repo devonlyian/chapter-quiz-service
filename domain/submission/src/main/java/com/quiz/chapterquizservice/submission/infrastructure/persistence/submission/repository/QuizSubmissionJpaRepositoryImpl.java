@@ -1,7 +1,9 @@
 package com.quiz.chapterquizservice.submission.infrastructure.persistence.submission.repository;
 
+import static com.quiz.chapterquizservice.problem.infrastructure.persistence.problem.entity.QProblemEntity.problemEntity;
 import static com.quiz.chapterquizservice.submission.infrastructure.persistence.submission.entity.QQuizSubmissionEntity.quizSubmissionEntity;
 
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
 
@@ -14,14 +16,22 @@ public class QuizSubmissionJpaRepositoryImpl implements QuizSubmissionQuerydslRe
     }
 
     @Override
-    public List<Long> findSolvedProblemIdsByChapterIdAndUserId(long chapterId, long userId) {
+    public List<Long> findUnsolvedProblemIdsByChapterIdAndUserId(long chapterId, long userId, Long excludedProblemId) {
         return queryFactory
-                .select(quizSubmissionEntity.problemId)
-                .from(quizSubmissionEntity)
+                .select(problemEntity.id)
+                .from(problemEntity)
                 .where(
-                        quizSubmissionEntity.chapterId.eq(chapterId),
-                        quizSubmissionEntity.userId.eq(userId)
+                        problemEntity.chapter.id.eq(chapterId),
+                        excludedProblemId == null ? null : problemEntity.id.ne(excludedProblemId),
+                        JPAExpressions.selectOne()
+                                .from(quizSubmissionEntity)
+                                .where(
+                                        quizSubmissionEntity.problemId.eq(problemEntity.id),
+                                        quizSubmissionEntity.userId.eq(userId)
+                                )
+                                .notExists()
                 )
+                .orderBy(problemEntity.id.asc())
                 .fetch();
     }
 
