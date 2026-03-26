@@ -6,15 +6,16 @@ plugins {
 description = 'chapter-quiz-service-app'
 
 dependencies {
-    implementation project(':application')
-    implementation project(':domain')
-    implementation project(':infrastructure')
     implementation project(':common')
+    implementation project(':domain:problem')
+    implementation project(':domain:submission')
+    implementation project(':domain:statistics')
 
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.13'
 
+    runtimeOnly 'com.mysql:mysql-connector-j'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testRuntimeOnly 'com.h2database:h2'

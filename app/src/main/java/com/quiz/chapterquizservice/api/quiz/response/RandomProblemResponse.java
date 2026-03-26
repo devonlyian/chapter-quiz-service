@@ -1,6 +1,6 @@
 package com.quiz.chapterquizservice.api.quiz.response;
 
-import com.quiz.chapterquizservice.domain.problem.model.ProblemType;
+import com.quiz.chapterquizservice.problem.domain.model.ProblemType;
 import java.util.List;
 
 public record RandomProblemResponse(

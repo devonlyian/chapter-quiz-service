@@ -242,6 +242,27 @@ class QuizControllerIntegrationTest {
     }
 
     @Test
+    void partialAnswersAreCountedAsIncorrectInCorrectRate() throws Exception {
+        for (int userId = 5101; userId <= 5130; userId++) {
+            boolean correct = userId <= 5115;
+            mockMvc.perform(post("/api/v1/problems/4/submissions")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {
+                                      "userId": %d,
+                                      "answerType": "OBJECTIVE",
+                                      "selectedChoiceNumbers": %s
+                                    }
+                                    """.formatted(userId, correct ? "[1,2,4]" : "[1,2]")))
+                    .andExpect(status().isCreated());
+        }
+
+        mockMvc.perform(get("/api/v1/users/5101/problems/4/submission"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.answerCorrectRate").value(50));
+    }
+
+    @Test
     void objectiveAnswerMustUseChoiceNumbersWithinOneToFive() throws Exception {
         mockMvc.perform(post("/api/v1/problems/1/submissions")
                         .contentType(MediaType.APPLICATION_JSON)

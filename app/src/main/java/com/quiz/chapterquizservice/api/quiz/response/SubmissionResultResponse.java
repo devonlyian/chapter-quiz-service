@@ -1,7 +1,7 @@
 package com.quiz.chapterquizservice.api.quiz.response;
 
-import com.quiz.chapterquizservice.domain.problem.model.ProblemType;
-import com.quiz.chapterquizservice.domain.submission.model.AnswerStatus;
+import com.quiz.chapterquizservice.problem.domain.model.ProblemType;
+import com.quiz.chapterquizservice.submission.domain.model.AnswerStatus;
 import java.util.Set;
 
 public record SubmissionResultResponse(

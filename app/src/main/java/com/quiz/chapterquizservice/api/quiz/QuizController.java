@@ -1,19 +1,22 @@
 package com.quiz.chapterquizservice.api.quiz;
 
-import com.quiz.chapterquizservice.application.quiz.QuizFacade;
-import com.quiz.chapterquizservice.application.quiz.command.GetRandomProblemCommand;
-import com.quiz.chapterquizservice.application.quiz.command.GetSubmissionDetailQuery;
-import com.quiz.chapterquizservice.application.quiz.command.SubmitProblemAnswerCommand;
-import com.quiz.chapterquizservice.application.quiz.dto.ProblemChoiceView;
-import com.quiz.chapterquizservice.application.quiz.dto.RandomProblemView;
-import com.quiz.chapterquizservice.application.quiz.dto.SubmissionDetailView;
-import com.quiz.chapterquizservice.application.quiz.dto.SubmissionResultView;
 import com.quiz.chapterquizservice.api.quiz.request.RandomProblemRequest;
 import com.quiz.chapterquizservice.api.quiz.request.SubmitProblemAnswerRequest;
 import com.quiz.chapterquizservice.api.quiz.response.ProblemChoiceResponse;
 import com.quiz.chapterquizservice.api.quiz.response.RandomProblemResponse;
 import com.quiz.chapterquizservice.api.quiz.response.SubmissionDetailResponse;
 import com.quiz.chapterquizservice.api.quiz.response.SubmissionResultResponse;
+import com.quiz.chapterquizservice.problem.application.GetRandomProblemUseCase;
+import com.quiz.chapterquizservice.problem.application.command.GetRandomProblemCommand;
+import com.quiz.chapterquizservice.problem.application.dto.ProblemChoiceView;
+import com.quiz.chapterquizservice.problem.application.dto.RandomProblemView;
+import com.quiz.chapterquizservice.statistics.application.GetProblemCorrectRateUseCase;
+import com.quiz.chapterquizservice.submission.application.GetSubmissionDetailUseCase;
+import com.quiz.chapterquizservice.submission.application.SubmitProblemAnswerUseCase;
+import com.quiz.chapterquizservice.submission.application.command.GetSubmissionDetailQuery;
+import com.quiz.chapterquizservice.submission.application.command.SubmitProblemAnswerCommand;
+import com.quiz.chapterquizservice.submission.application.dto.SubmissionDetailView;
+import com.quiz.chapterquizservice.submission.application.dto.SubmissionResultView;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -32,10 +35,21 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Quiz", description = "단원별 문제 풀이 API")
 public class QuizController {
 
-    private final QuizFacade quizFacade;
+    private final GetRandomProblemUseCase getRandomProblemUseCase;
+    private final SubmitProblemAnswerUseCase submitProblemAnswerUseCase;
+    private final GetSubmissionDetailUseCase getSubmissionDetailUseCase;
+    private final GetProblemCorrectRateUseCase getProblemCorrectRateUseCase;
 
-    public QuizController(QuizFacade quizFacade) {
-        this.quizFacade = quizFacade;
+    public QuizController(
+            GetRandomProblemUseCase getRandomProblemUseCase,
+            SubmitProblemAnswerUseCase submitProblemAnswerUseCase,
+            GetSubmissionDetailUseCase getSubmissionDetailUseCase,
+            GetProblemCorrectRateUseCase getProblemCorrectRateUseCase
+    ) {
+        this.getRandomProblemUseCase = getRandomProblemUseCase;
+        this.submitProblemAnswerUseCase = submitProblemAnswerUseCase;
+        this.getSubmissionDetailUseCase = getSubmissionDetailUseCase;
+        this.getProblemCorrectRateUseCase = getProblemCorrectRateUseCase;
     }
 
     @PostMapping("/chapters/{chapterId}/problems/random")
@@ -45,18 +59,19 @@ public class QuizController {
             @Valid @RequestBody RandomProblemRequest request
     ) {
         validatePositiveId(chapterId, "chapterId");
-        RandomProblemView view = quizFacade.getRandomProblem(new GetRandomProblemCommand(
+        RandomProblemView view = getRandomProblemUseCase.getRandomProblem(new GetRandomProblemCommand(
                 chapterId,
                 request.userId(),
                 request.skipProblemId()
         ));
+        Integer answerCorrectRate = getProblemCorrectRateUseCase.getCorrectRate(view.problemId());
         return new RandomProblemResponse(
                 view.chapterId(),
                 view.problemId(),
                 view.problemType(),
                 view.content(),
                 toChoiceResponses(view.choices()),
-                view.answerCorrectRate()
+                answerCorrectRate
         );
     }
 
@@ -69,7 +84,7 @@ public class QuizController {
     ) {
         validatePositiveId(problemId, "problemId");
         validateSubmitRequest(request);
-        SubmissionResultView view = quizFacade.submitProblemAnswer(new SubmitProblemAnswerCommand(
+        SubmissionResultView view = submitProblemAnswerUseCase.submitProblemAnswer(new SubmitProblemAnswerCommand(
                 problemId,
                 request.userId(),
                 request.answerType(),
@@ -94,7 +109,7 @@ public class QuizController {
     ) {
         validatePositiveId(userId, "userId");
         validatePositiveId(problemId, "problemId");
-        SubmissionDetailView view = quizFacade.getSubmissionDetail(new GetSubmissionDetailQuery(userId, problemId));
+        SubmissionDetailView view = getSubmissionDetailUseCase.getSubmissionDetail(new GetSubmissionDetailQuery(userId, problemId));
         return new SubmissionDetailResponse(
                 view.problemId(),
                 view.chapterId(),

@@ -2,8 +2,8 @@ package com.quiz.chapterquizservice.api.common;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import com.quiz.chapterquizservice.domain.problem.exception.ProblemErrorCode;
-import com.quiz.chapterquizservice.domain.problem.exception.ProblemException;
+import com.quiz.chapterquizservice.problem.domain.exception.ProblemErrorCode;
+import com.quiz.chapterquizservice.problem.domain.exception.ProblemException;
 import org.junit.jupiter.api.Test;
 
 class GlobalExceptionHandlerTest {

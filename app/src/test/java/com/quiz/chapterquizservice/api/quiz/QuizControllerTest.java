@@ -6,7 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.quiz.chapterquizservice.api.common.GlobalExceptionHandler;
-import com.quiz.chapterquizservice.application.quiz.QuizFacade;
+import com.quiz.chapterquizservice.problem.application.GetRandomProblemUseCase;
+import com.quiz.chapterquizservice.statistics.application.GetProblemCorrectRateUseCase;
+import com.quiz.chapterquizservice.submission.application.GetSubmissionDetailUseCase;
+import com.quiz.chapterquizservice.submission.application.SubmitProblemAnswerUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -16,13 +19,21 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class QuizControllerTest {
 
-    private final QuizFacade quizFacade = Mockito.mock(QuizFacade.class);
+    private final GetRandomProblemUseCase getRandomProblemUseCase = Mockito.mock(GetRandomProblemUseCase.class);
+    private final SubmitProblemAnswerUseCase submitProblemAnswerUseCase = Mockito.mock(SubmitProblemAnswerUseCase.class);
+    private final GetSubmissionDetailUseCase getSubmissionDetailUseCase = Mockito.mock(GetSubmissionDetailUseCase.class);
+    private final GetProblemCorrectRateUseCase getProblemCorrectRateUseCase = Mockito.mock(GetProblemCorrectRateUseCase.class);
 
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new QuizController(quizFacade))
+        mockMvc = MockMvcBuilders.standaloneSetup(new QuizController(
+                        getRandomProblemUseCase,
+                        submitProblemAnswerUseCase,
+                        getSubmissionDetailUseCase,
+                        getProblemCorrectRateUseCase
+                ))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }
@@ -40,7 +51,12 @@ class QuizControllerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.message").value("chapterId must be positive"));
 
-        verifyNoInteractions(quizFacade);
+        verifyNoInteractions(
+                getRandomProblemUseCase,
+                submitProblemAnswerUseCase,
+                getSubmissionDetailUseCase,
+                getProblemCorrectRateUseCase
+        );
     }
 
     @Test
@@ -57,7 +73,12 @@ class QuizControllerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.message").value("selectedChoiceNumbers is required for objective answers"));
 
-        verifyNoInteractions(quizFacade);
+        verifyNoInteractions(
+                getRandomProblemUseCase,
+                submitProblemAnswerUseCase,
+                getSubmissionDetailUseCase,
+                getProblemCorrectRateUseCase
+        );
     }
 
     @Test
@@ -74,7 +95,12 @@ class QuizControllerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.message").value("subjectiveAnswer is required for subjective answers"));
 
-        verifyNoInteractions(quizFacade);
+        verifyNoInteractions(
+                getRandomProblemUseCase,
+                submitProblemAnswerUseCase,
+                getSubmissionDetailUseCase,
+                getProblemCorrectRateUseCase
+        );
     }
 
 }

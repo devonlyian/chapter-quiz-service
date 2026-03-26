@@ -1,6 +1,6 @@
 package com.quiz.chapterquizservice.api.quiz.request;
 
-import com.quiz.chapterquizservice.domain.submission.model.SubmissionAnswerType;
+import com.quiz.chapterquizservice.submission.domain.model.SubmissionAnswerType;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.util.Set;
